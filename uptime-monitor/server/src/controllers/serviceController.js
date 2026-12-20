@@ -2,8 +2,7 @@ const Service = require('../models/Service');
 const CheckResult = require('../models/CheckResult');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
-const { updateServiceSchema } = require('../validators/serviceValidator');
-const { pingService } = require('../workers/pinger');
+const { parseCreateService, updateServiceSchema } = require('../validators/serviceValidator');
 
 async function findServiceOrThrow(id) {
   const service = await Service.findById(id);
@@ -14,7 +13,9 @@ async function findServiceOrThrow(id) {
 // ACTIVITY 3 (Code0): implement createService (use parseCreateService from the validator).
 // Respond 201 with { data: service }.
 exports.createService = asyncHandler(async (req, res) => {
-  throw new AppError(501, 'Service creation is not implemented yet', 'NOT_IMPLEMENTED');
+  const { name, url, intervalSec, failureThreshold, timeoutMs } = parseCreateService(req.body);
+  const service = await Service.create({ name, url, intervalSec, failureThreshold, timeoutMs: timeoutMs || 5000 });
+  res.status(201).json({ data: service });
 });
 
 exports.listServices = asyncHandler(async (req, res) => {
