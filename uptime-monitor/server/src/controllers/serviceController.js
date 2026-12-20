@@ -3,6 +3,7 @@ const CheckResult = require('../models/CheckResult');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { parseCreateService, updateServiceSchema } = require('../validators/serviceValidator');
+const { pingService } = require('../workers/pinger');
 
 async function findServiceOrThrow(id) {
   const service = await Service.findById(id);
