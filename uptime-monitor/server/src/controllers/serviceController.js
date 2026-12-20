@@ -2,7 +2,7 @@ const Service = require('../models/Service');
 const CheckResult = require('../models/CheckResult');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
-const { updateServiceSchema } = require('../validators/serviceValidator');
+const { parseCreateService, updateServiceSchema } = require('../validators/serviceValidator');
 const { pingService } = require('../workers/pinger');
 
 async function findServiceOrThrow(id) {
@@ -14,7 +14,9 @@ async function findServiceOrThrow(id) {
 // ACTIVITY 3 (Code0): implement createService (use parseCreateService from the validator).
 // Respond 201 with { data: service }.
 exports.createService = asyncHandler(async (req, res) => {
-  throw new AppError(501, 'Service creation is not implemented yet', 'NOT_IMPLEMENTED');
+  const { name, url, intervalSec, failureThreshold, timeoutMs } = await parseCreateService(req.body);
+  const service = await Service.create({ name, url, intervalSec, failureThreshold, timeoutMs: timeoutMs || 5000 });
+  res.status(201).json({ data: service });
 });
 
 exports.listServices = asyncHandler(async (req, res) => {
@@ -28,8 +30,11 @@ exports.getService = asyncHandler(async (req, res) => {
 
 exports.updateService = asyncHandler(async (req, res) => {
   const changes = updateServiceSchema.parse(req.body);
-  const service = await Service.findByIdAndUpdate(req.params.id, changes, { new: true, runValidators: true });
-  if (!service) throw new AppError(404, 'Service not found', 'NOT_FOUND');
+const service = await Service.findOneAndUpdate(
+  { _id: req.params.id, isActive: true },
+  changes,
+  { new: true, runValidators: true });
+    if (!service) throw new AppError(404, 'Service not found', 'NOT_FOUND');
   res.json({ data: service });
 });
 
@@ -46,6 +51,7 @@ exports.pingNow = asyncHandler(async (req, res) => {
 });
 
 exports.listChecks = asyncHandler(async (req, res) => {
+  if (!require('mongoose').isValidObjectId(req.params.id)) throw new AppError(400, 'Invalid id', 'INVALID_ID');
   const limit = Math.min(Number(req.query.limit) || 50, 200);
   const checks = await CheckResult.find({ service: req.params.id }).sort({ at: -1 }).limit(limit);
   res.json({ data: checks });
