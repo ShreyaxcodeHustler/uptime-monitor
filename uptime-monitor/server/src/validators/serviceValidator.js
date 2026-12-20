@@ -1,20 +1,23 @@
 const { z } = require('zod');
 const AppError = require('../utils/AppError');
+const { assertPublicUrl } = require('../utils/urlGuard');
 
-function parseCreateService(body) {
+async function parseCreateService(body) {
   const schema = z.object({
-    name: z.string().trim().max(100),
-    url: z.string().trim().min(1),
-    intervalSec: z.number().int().min(5),
-    failureThreshold: z.number().int().min(1),
-    timeoutMs: z.number().int().min(100).optional(),
+    name: z.string().trim().min(1).max(100),
+    url: z.string().trim().min(1).max(2048),
+    intervalSec: z.number().int().min(5).max(86400),
+    failureThreshold: z.number().int().min(1).max(20),
+    timeoutMs: z.number().int().min(100).max(30000).optional(),
   });
-  return schema.parse(body);
+  const parsed = schema.parse(body);
+  parsed.url = await assertPublicUrl(parsed.url);
+  return parsed;
 }
 
 const updateServiceSchema = z
   .object({
-    intervalSec: z.number().int().min(5).optional(),
+    intervalSec: z.number().int().min(5).max(86400).optional(),
     failureThreshold: z.number().int().min(1).max(20).optional(),
     timeoutMs: z.number().int().min(100).max(30000).optional(),
     isActive: z.boolean().optional(),
